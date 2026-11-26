@@ -24,10 +24,12 @@ AVFrame *av_frame_alloc(unsigned width, unsigned height,
 
   unsigned width_padding = (64 - width % 64) % 64;
   unsigned height_padding = (64 - height % 64) % 64;
+  unsigned padded_width = width + width_padding;
+  unsigned padded_height = height + height_padding;
 
   AVFrame *frame = malloc(sizeof(AVFrame));
-  frame->res.width = width + width_padding;
-  frame->res.height = height + height_padding;
+  frame->display_res.width = width;
+  frame->display_res.height = height;
   frame->format = format;
   frame->byte_per_component = byte_per_component;
   frame->crop_right = width_padding;
@@ -38,7 +40,7 @@ AVFrame *av_frame_alloc(unsigned width, unsigned height,
   bool sampling = format == AV_PIX_FMT_YUV420P || format == AV_PIX_FMT_YUV422P;
 
   if (!sampling) {
-    unsigned frame_size = frame->res.width * frame->res.height;
+    unsigned frame_size = padded_width * padded_height;
     uint8_t *buffer = malloc(plane_count * frame_size * byte_per_component);
 
     if (buffer == NULL) {
@@ -47,27 +49,17 @@ AVFrame *av_frame_alloc(unsigned width, unsigned height,
     }
 
     for (int plane = 0; plane < plane_count; plane++) {
-      frame->row_stride[plane] = frame->res.width * byte_per_component;
+      frame->row_stride[plane] = padded_width * byte_per_component;
       frame->data[plane] = buffer + (plane * frame_size * byte_per_component);
     }
   } else {
-    unsigned sampled_width = 0;
-    unsigned sampled_height = 0;
+    unsigned sampled_width = padded_width / 2;
+    unsigned sampled_height = padded_height;
 
-    if (format == AV_PIX_FMT_YUV422P) {
-      sampled_width = width / 2;
-      sampled_height = height;
-    } else if (format == AV_PIX_FMT_YUV420P) {
+    if (format == AV_PIX_FMT_YUV420P)
+      sampled_height /= 2;
 
-      sampled_width = width / 2;
-      sampled_height = height / 2;
-    }
-    unsigned sampled_padding_width = (64 + sampled_width % 64) % 64;
-    unsigned sampled_padding_height = (64 + sampled_height % 64) % 64;
-    sampled_width = sampled_width + sampled_padding_width;
-    sampled_height = sampled_height + sampled_padding_height;
-
-    unsigned frame_size = frame->res.width * frame->res.height;
+    unsigned frame_size = padded_width * padded_height;
     unsigned sampled_frame_size = sampled_width * sampled_height;
     unsigned sampled_plane_count = plane_count - 1;
     unsigned sampled_buffer_size = sampled_frame_size * sampled_plane_count;
@@ -80,9 +72,7 @@ AVFrame *av_frame_alloc(unsigned width, unsigned height,
       exit(EXIT_FAILURE);
     }
 
-    frame->row_stride[0] =
-        frame->res.width *
-        byte_per_component; // The first plane always full sampled
+    frame->row_stride[0] = padded_width * byte_per_component;
     frame->data[0] = buffer;
 
     uint8_t *sampled_buffer = buffer + frame_size;

@@ -20,7 +20,8 @@ void rgb2yuv_test() {
   const unsigned width = 21;
   const unsigned height = 20;
   AVFrame rgb_frame = {.plane_count = 3,
-                       .res = {.width = width, .height = height},
+                       .display_res = {.width = width, .height = height},
+                       .processing_res = {.width = width, .height = height},
                        .byte_per_component = 1,
                        .row_stride = {[0 ... 2] = width},
                        .format = AV_PIX_FMT_RGB,

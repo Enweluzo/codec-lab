@@ -23,7 +23,8 @@ typedef struct {
 
   FrameFormat format;
 
-  Resolution res;
+  Resolution display_res;
+  Resolution processing_res;
 
   /**
    * The number of pixels to discard from the
