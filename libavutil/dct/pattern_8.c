@@ -7,6 +7,7 @@
  */
 
 #include "libavutil/dct/pattern.h"
+#include <stdint.h>
 // Scaled by 2^16
 const v_int32_t pattern_8[8][8] = {
 
