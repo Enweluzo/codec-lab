@@ -14,6 +14,8 @@ extern Arena *create_arena(size_t buf_size);
 
 extern void *arena_alloc(Arena *arena, size_t size);
 
+extern void *arena_dealloc(Arena *arena, size_t size);
+
 extern void arena_free(Arena *arena);
 
 #endif

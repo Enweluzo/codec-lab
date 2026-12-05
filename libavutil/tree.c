@@ -108,6 +108,11 @@ void tree_insert_leaf(TreeSlot *root, TreeSlot *leaf, Arena *arena) {
         parent->node.slot[child_side] = leaf;
         return;
       }
+      if (child->leaf.index == leaf->leaf.index) {
+        child->leaf.value = leaf->leaf.value;
+        arena_dealloc(arena, sizeof(TreeSlot));
+        return;
+      }
 
       // Preserve the existing leaf slot as the new internal node.
       TreeSlot *new_parent = child;

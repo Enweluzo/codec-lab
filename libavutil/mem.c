@@ -33,6 +33,12 @@ void *arena_alloc(Arena *arena, size_t size) {
   return ptr;
 }
 
+void *arena_dealloc(Arena *arena, size_t size) {
+  arena->offset -= size;
+  void *ptr = &arena->buffer[arena->offset];
+  return ptr;
+}
+
 void arena_free(Arena *arena) {
   free(arena->buffer);
   free(arena);
