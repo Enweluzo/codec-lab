@@ -3,27 +3,17 @@
 #include "libavutil/mem.h"
 #include "libavutil/tree.h"
 #include <assert.h>
+#include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-HuffmanCode *get_huffman_code(const void *_src, size_t size) {
-  const uint8_t *src = _src;
-
-  int leaf_node_count = 0;
-  uint64_t byte_frequency[256] = {0};
-
-  for (size_t i = 0; i < size; ++i) {
-    uint8_t byte = src[i];
-
-    if (byte_frequency[byte] == 0) {
-      leaf_node_count++;
-    }
-
-    byte_frequency[byte]++;
-  }
+Huffman *get_huffman_code(int *_symbols, int *frequencies, size_t len) {
+  int *symbols = malloc(sizeof(int[len]));
+  memcpy(symbols, _symbols, sizeof(int[len]));
+  int leaf_node_count = len;
 
   int internal_node_count = leaf_node_count - 1;
   int total_nodes = internal_node_count + leaf_node_count;
@@ -38,9 +28,9 @@ HuffmanCode *get_huffman_code(const void *_src, size_t size) {
   Arena *slot_arena = create_arena(sizeof(TreeSlot[total_nodes]));
 
   Arena *index_map_arena =
-      create_arena(sizeof(int[internal_node_count * total_nodes]));
+      create_arena(sizeof(int[internal_node_count * leaf_node_count]));
 
-  Arena *node_value_arena = create_arena(sizeof(uint64_t[internal_node_count]));
+  Arena *node_value_arena = create_arena(sizeof(int[internal_node_count]));
 
   if (slot_arena == NULL || index_map_arena == NULL ||
       node_value_arena == NULL) {
@@ -51,12 +41,13 @@ HuffmanCode *get_huffman_code(const void *_src, size_t size) {
   /*
    * Nodes at the current level being combined into parents.
    */
-  TreeSlot *unmerged_node[256];
+  TreeSlot **unmerged_node = malloc(sizeof(TreeSlot *) * leaf_node_count);
   int unmerged_node_len = leaf_node_count;
 
-  for (int byte = 0, unmerged_node_i = 0; byte < 256; ++byte) {
-    bool zero_frequency = byte_frequency[byte] == 0;
-    if (zero_frequency)
+  for (int index = 0, unmerged_node_i = 0; index < leaf_node_count; ++index) {
+    int symbol = symbols[index];
+    int frequency = frequencies[index];
+    if (frequency == 0)
       continue;
 
     TreeSlot *leaf = arena_alloc(slot_arena, sizeof(TreeSlot));
@@ -66,8 +57,8 @@ HuffmanCode *get_huffman_code(const void *_src, size_t size) {
     }
 
     leaf->type = TREE_LEAF;
-    leaf->leaf.index = byte;
-    leaf->leaf.value = &byte_frequency[byte];
+    leaf->leaf.index = index;
+    leaf->leaf.value = &frequency;
     unmerged_node[unmerged_node_i++] = leaf;
   }
 
@@ -80,17 +71,15 @@ HuffmanCode *get_huffman_code(const void *_src, size_t size) {
 
     for (int i = 0; i < unmerged_node_len; ++i) {
       TreeSlot *candidate = unmerged_node[i];
-      uint64_t candidate_frequency = *(uint64_t *)tree_slot_value(candidate);
+      int candidate_frequency = *(int *)tree_slot_value(candidate);
 
-      uint64_t lowest_frequency =
-          nodes_to_merge[0] != NULL
-              ? *(uint64_t *)tree_slot_value(nodes_to_merge[0])
-              : UINT64_MAX;
+      int lowest_frequency = nodes_to_merge[0] != NULL
+                                 ? *(int *)tree_slot_value(nodes_to_merge[0])
+                                 : INT_MAX;
 
-      uint64_t second_lowest_frequency =
-          nodes_to_merge[1] != NULL
-              ? *(uint64_t *)tree_slot_value(nodes_to_merge[1])
-              : UINT64_MAX;
+      int second_lowest_frequency =
+          nodes_to_merge[1] != NULL ? *(int *)tree_slot_value(nodes_to_merge[1])
+                                    : INT_MAX;
 
       if (candidate_frequency < lowest_frequency) {
         nodes_to_merge[1] = nodes_to_merge[0];
@@ -150,10 +139,10 @@ HuffmanCode *get_huffman_code(const void *_src, size_t size) {
     memcpy(parent_slot->node.index_map_len, child_index_map_lengths,
            sizeof(child_index_map_lengths));
 
-    uint64_t left_frequency = *(uint64_t *)tree_slot_value(nodes_to_merge[0]);
-    uint64_t right_frequency = *(uint64_t *)tree_slot_value(nodes_to_merge[1]);
+    int left_frequency = *(int *)tree_slot_value(nodes_to_merge[0]);
+    int right_frequency = *(int *)tree_slot_value(nodes_to_merge[1]);
 
-    uint64_t *parent_frequency =
+    int *parent_frequency =
         arena_alloc(node_value_arena, sizeof(*parent_frequency));
     assert(parent_frequency != NULL);
 
@@ -177,27 +166,39 @@ HuffmanCode *get_huffman_code(const void *_src, size_t size) {
     }
   }
 
-  HuffmanCode *code = calloc(256, sizeof(HuffmanCode));
+  uint64_t *codes = malloc(sizeof(uint64_t[leaf_node_count]));
 
-  for (uint32_t symbol = 0; symbol < UINT8_MAX + 1; ++symbol) {
+  for (int symbol_i = 0; symbol_i < leaf_node_count; ++symbol_i) {
+    int symbol = symbols[symbol_i];
     Path *path = find_path(symbol, root_node);
     if (path == NULL) {
       continue;
     }
 
     for (int i = 0; i < path->length; ++i) {
-      code[symbol].code <<= 1;
+      codes[symbol_i] <<= 1;
       if (path->steps[i] == RIGHT) {
-        code[symbol].code |= 0b1;
+        codes[symbol_i] |= 0b1;
       }
     }
-    code[symbol].bit_length = path->length;
+
     free_path(path);
   }
 
   arena_free(node_value_arena);
   arena_free(index_map_arena);
   arena_free(slot_arena);
+  free(unmerged_node);
+  Huffman *huffman = malloc(sizeof(Huffman));
+  huffman->codes = codes;
+  huffman->symbols = symbols;
+  huffman->length = leaf_node_count;
 
-  return code;
+  return huffman;
+}
+
+void free_huffman(Huffman *huffman) {
+  free(huffman->codes);
+  free(huffman->symbols);
+  free(huffman);
 }

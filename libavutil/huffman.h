@@ -3,16 +3,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
+// The codes are symbols are in parallel arrays
 typedef struct {
-  uint64_t code;
-  uint8_t bit_length;
-} HuffmanCode;
+  uint64_t *codes;
+  int *symbols;
+  int length;
+} Huffman;
 
-/*
- * Returns a Huffman code for every possible 8-bit symbol (0x00 – 0xFF).
- * The returned array is indexed by the symbol value, so huffcode[0xFF]
- * contains the Huffman code for the 0xFF symbol.
- */
-extern HuffmanCode *get_huffman_code(const void *_src, size_t size);
+extern Huffman *get_huffman_code(int *symbols, int *frequencies, size_t len);
+extern void free_huffman(Huffman *huffman);
 
 #endif
