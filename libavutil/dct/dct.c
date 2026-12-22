@@ -7,26 +7,46 @@
 typedef int8_t v_int8_t __attribute__((vector_size(64)));
 
 AVFrame *dct_8(AVFrame *frame) {
+  PixelFormat format;
+  switch (frame->format) {
 
-  AVFrame *dct_frame =
-      av_frame_alloc(frame->display_res.width, frame->display_res.height,
-                     frame->format, sizeof(uint16_t));
-  dct_frame->processing_res = frame->processing_res;
-  dct_frame->crop_left = frame->crop_left;
-  dct_frame->crop_right = frame->crop_right;
-  dct_frame->crop_top = frame->crop_top;
-  dct_frame->crop_bottom = frame->crop_bottom;
+  case AV_PIX_FMT_YUV444P:
+    format = AV_PIX_FMT_YUV444P16;
+    break;
+  case AV_PIX_FMT_YUV422P:
+    format = AV_PIX_FMT_YUV422P16;
+    break;
+  case AV_PIX_FMT_YUV420P:
+    format = AV_PIX_FMT_YUV420P16;
+    break;
 
-  bool sampling = frame->format == AV_PIX_FMT_YUV420P ||
-                  frame->format == AV_PIX_FMT_YUV422P;
+  default:
+    break;
+  }
+
+  AVFrame *dct_frame;
+
+  const int pixel_bit_depth = 16;
+  int src_pixel_bit_depth = get_pixel_bit_depth(frame->format);
+  int src_byte_per_component = get_byte_per_component(frame->format);
+
+  if (src_pixel_bit_depth >= pixel_bit_depth) {
+    dct_frame = frame;
+    dct_frame->format = format;
+  } else {
+    dct_frame = av_frame_alloc(frame->display_res.width,
+                               frame->display_res.height, format);
+    dct_frame->processing_res = frame->processing_res;
+    dct_frame->crop_left = frame->crop_left;
+    dct_frame->crop_right = frame->crop_right;
+    dct_frame->crop_top = frame->crop_top;
+    dct_frame->crop_bottom = frame->crop_bottom;
+  }
+
+  bool is_sampled = frame->format == AV_PIX_FMT_YUV420P ||
+                    frame->format == AV_PIX_FMT_YUV422P;
 
   for (int plane_index = 0; plane_index < frame->plane_count; ++plane_index) {
-
-    // Display region
-    unsigned display_width =
-        frame->display_res.width - frame->crop_left - frame->crop_right;
-    unsigned display_height =
-        frame->display_res.height - frame->crop_top - frame->crop_bottom;
 
     unsigned width = frame->processing_res.width;
     unsigned height = frame->processing_res.width;
@@ -34,7 +54,7 @@ AVFrame *dct_8(AVFrame *frame) {
     unsigned crop_top = frame->crop_top;
     unsigned crop_left = frame->crop_left; // Always 0 or a multiple of 2
 
-    if (sampling && plane_index != 0) {
+    if (is_sampled && plane_index != 0) {
       width /= 2;
       crop_left /= 2;
       if (frame->format == AV_PIX_FMT_YUV420P) {
@@ -48,7 +68,7 @@ AVFrame *dct_8(AVFrame *frame) {
 
       for (int block_x = crop_left; block_x < width; block_x += 8) {
         uint64_t block_offset =
-            block_row_offset + block_x * frame->byte_per_component;
+            block_row_offset + block_x * src_byte_per_component;
 
         uint8_t *block_data = block_offset + frame->data[plane_index];
         uint8_t level_shift[8] = {[0 ... 7] = 128};
@@ -107,8 +127,7 @@ AVFrame *dct_8(AVFrame *frame) {
             int row_stride = dct_frame->row_stride[plane_index];
             int pixel_y = block_y + v;
             int pixel_x = block_x + u;
-            int pixel_offset = pixel_y * row_stride +
-                               (pixel_x * dct_frame->byte_per_component);
+            int pixel_offset = pixel_y * row_stride + (pixel_x * 2);
 
             void *data = &dct_frame->data[plane_index][pixel_offset];
             *(int16_t *)data = coef;

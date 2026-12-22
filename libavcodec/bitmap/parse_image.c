@@ -72,7 +72,7 @@ AVFrame *read_bitmap_frame(BitmapHeader *bitmap, FILE *file) {
     exit(EXIT_FAILURE);
   }
 
-  FrameFormat format;
+  PixelFormat format;
   switch (bitmap->pixel_bytes) {
   case 3:
     format = AV_PIX_FMT_RGB;
@@ -82,7 +82,7 @@ AVFrame *read_bitmap_frame(BitmapHeader *bitmap, FILE *file) {
     break;
   }
 
-  AVFrame *frame = av_frame_alloc(bitmap->width, bitmap->height, format, 1);
+  AVFrame *frame = av_frame_alloc(bitmap->width, bitmap->height, format);
 
   for (int y = 0; y < bitmap->height; y++) {
     /*

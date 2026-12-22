@@ -6,19 +6,80 @@
 #include <stdlib.h>
 #include <string.h>
 
+int get_pixel_bit_depth(PixelFormat format) {
+  int bit_depth = 0;
+
+  switch (format) {
+
+  case AV_PIX_FMT_RGB:
+  case AV_PIX_FMT_RGBA:
+  case AV_PIX_FMT_YUV444P:
+  case AV_PIX_FMT_YUV422P:
+  case AV_PIX_FMT_YUV420P:
+    bit_depth = 8;
+    break;
+  case AV_PIX_FMT_YUV444P16:
+  case AV_PIX_FMT_YUV422P16:
+  case AV_PIX_FMT_YUV420P16:
+    bit_depth = 16;
+    break;
+  }
+  return bit_depth;
+}
+
+int get_byte_per_component(PixelFormat format) {
+  int byte_per_component = 0;
+
+  switch (format) {
+
+  case AV_PIX_FMT_RGB:
+  case AV_PIX_FMT_RGBA:
+  case AV_PIX_FMT_YUV444P:
+  case AV_PIX_FMT_YUV422P:
+  case AV_PIX_FMT_YUV420P:
+    byte_per_component = 1;
+    break;
+  case AV_PIX_FMT_YUV444P16:
+  case AV_PIX_FMT_YUV422P16:
+  case AV_PIX_FMT_YUV420P16:
+    byte_per_component = 2;
+    break;
+  }
+
+  return byte_per_component;
+}
+
 AVFrame *av_frame_alloc(unsigned width, unsigned height,
-                        const FrameFormat format, uint8_t byte_per_component) {
+                        const PixelFormat format) {
   unsigned plane_count = 0;
   switch (format) {
+
   case AV_PIX_FMT_RGB:
-  case AV_PIX_FMT_YUV:
+  case AV_PIX_FMT_YUV444P:
   case AV_PIX_FMT_YUV420P:
   case AV_PIX_FMT_YUV422P:
+  case AV_PIX_FMT_YUV444P16:
+  case AV_PIX_FMT_YUV422P16:
+  case AV_PIX_FMT_YUV420P16:
     plane_count = 3;
     break;
 
   case AV_PIX_FMT_RGBA:
     plane_count = 4;
+    break;
+  }
+
+  unsigned byte_per_pixel = 0;
+  switch (format) {
+
+  case AV_PIX_FMT_YUV444P16:
+  case AV_PIX_FMT_YUV422P16:
+  case AV_PIX_FMT_YUV420P16:
+    byte_per_pixel = 2;
+    break;
+
+  default:
+    byte_per_pixel = 1;
     break;
   }
 
@@ -31,7 +92,6 @@ AVFrame *av_frame_alloc(unsigned width, unsigned height,
   frame->display_res.width = width;
   frame->display_res.height = height;
   frame->format = format;
-  frame->byte_per_component = byte_per_component;
   frame->crop_right = width_padding;
   frame->crop_bottom = height_padding;
   frame->crop_left = 0;
@@ -41,7 +101,7 @@ AVFrame *av_frame_alloc(unsigned width, unsigned height,
 
   if (!sampling) {
     unsigned frame_size = padded_width * padded_height;
-    uint8_t *buffer = malloc(plane_count * frame_size * byte_per_component);
+    uint8_t *buffer = malloc(plane_count * frame_size * byte_per_pixel);
 
     if (buffer == NULL) {
       log_oom();
@@ -49,8 +109,8 @@ AVFrame *av_frame_alloc(unsigned width, unsigned height,
     }
 
     for (int plane = 0; plane < plane_count; plane++) {
-      frame->row_stride[plane] = padded_width * byte_per_component;
-      frame->data[plane] = buffer + (plane * frame_size * byte_per_component);
+      frame->row_stride[plane] = padded_width * byte_per_pixel;
+      frame->data[plane] = buffer + (plane * frame_size * byte_per_pixel);
     }
   } else {
     unsigned sampled_width = padded_width / 2;
@@ -63,8 +123,7 @@ AVFrame *av_frame_alloc(unsigned width, unsigned height,
     unsigned sampled_frame_size = sampled_width * sampled_height;
     unsigned sampled_plane_count = plane_count - 1;
     unsigned sampled_buffer_size = sampled_frame_size * sampled_plane_count;
-    unsigned buffer_size =
-        (frame_size + sampled_buffer_size) * byte_per_component;
+    unsigned buffer_size = (frame_size + sampled_buffer_size) * byte_per_pixel;
 
     uint8_t *buffer = malloc(buffer_size);
     if (buffer == NULL) {
@@ -72,7 +131,7 @@ AVFrame *av_frame_alloc(unsigned width, unsigned height,
       exit(EXIT_FAILURE);
     }
 
-    frame->row_stride[0] = padded_width * byte_per_component;
+    frame->row_stride[0] = padded_width * byte_per_pixel;
     frame->data[0] = buffer;
 
     uint8_t *sampled_buffer = buffer + frame_size;
@@ -81,8 +140,7 @@ AVFrame *av_frame_alloc(unsigned width, unsigned height,
 
       unsigned sampled_plane_index = sampled_plane + 1;
 
-      frame->row_stride[sampled_plane_index] =
-          sampled_width * byte_per_component;
+      frame->row_stride[sampled_plane_index] = sampled_width * byte_per_pixel;
       frame->data[sampled_plane_index] =
           sampled_buffer + (sampled_plane * sampled_frame_size);
     }

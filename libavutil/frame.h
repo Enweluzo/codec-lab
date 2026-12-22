@@ -5,13 +5,20 @@
 #include <stddef.h>
 #include <stdint.h>
 
+// clang-format off
 typedef enum {
   AV_PIX_FMT_RGB,
   AV_PIX_FMT_RGBA,
-  AV_PIX_FMT_YUV,
-  AV_PIX_FMT_YUV422P,
-  AV_PIX_FMT_YUV420P
-} FrameFormat;
+
+  AV_PIX_FMT_YUV444P,   ///< planar YUV 4:4:4, 24bpp, (1 Cr & Cb sample per 1x1 Y samples)
+  AV_PIX_FMT_YUV422P,   ///< planar YUV 4:2:2, 16bpp, (1 Cr & Cb sample per 2x1 Y samples)
+  AV_PIX_FMT_YUV420P,   ///< planar YUV 4:2:0, 12bpp, (1 Cr & Cb sample per 2x2 Y samples)
+  AV_PIX_FMT_YUV444P16,
+  AV_PIX_FMT_YUV422P16,
+  AV_PIX_FMT_YUV420P16,
+
+} PixelFormat;
+// clang-format on
 
 typedef struct {
 #define AV_NUM_DATA_POINTERS 4
@@ -21,7 +28,7 @@ typedef struct {
 
   int row_stride[AV_NUM_DATA_POINTERS]; // Size of byte for each row
 
-  FrameFormat format;
+  PixelFormat format;
 
   Resolution display_res;
   Resolution processing_res;
@@ -36,9 +43,6 @@ typedef struct {
   size_t crop_left;
   size_t crop_right;
 
-  uint8_t
-      byte_per_component; // Number of bytes used to store each pixel components
-
 #define BT601 0
 #define BT709 1
 #define BT2020 2
@@ -47,8 +51,10 @@ typedef struct {
 } AVFrame;
 
 extern AVFrame *av_frame_alloc(unsigned width, unsigned height,
-                               const FrameFormat format,
-                               uint8_t byte_per_component);
+                               const PixelFormat format);
 extern void av_frame_free(AVFrame *av_frame);
+
+extern int get_pixel_bit_depth(PixelFormat format);
+extern int get_byte_per_component(PixelFormat format);
 
 #endif

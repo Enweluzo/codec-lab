@@ -14,10 +14,9 @@ void dct8_test() {
   const unsigned height = 16;
   AVFrame frame = {.processing_res = {.height = height, .width = width},
                    .display_res = {.width = width, .height = height},
-                   .byte_per_component = 1,
                    .plane_count = 3,
                    .row_stride = {[0 ... 2] = width},
-                   .format = AV_PIX_FMT_YUV,
+                   .format = AV_PIX_FMT_YUV444P,
                    .color_standard = BT601};
   frame.data[0] = &dct_test_frames[0][0];
   frame.data[1] = &dct_test_frames[1][0];
@@ -33,7 +32,7 @@ void dct8_test() {
         int gen_row_offset = width * y;
         int row_offset = dct_frame->row_stride[plane] * y;
         int gen_offset = gen_row_offset + x;
-        int offset = row_offset + (x * dct_frame->byte_per_component);
+        int offset = row_offset + (x * 2);
         int16_t *data = (void *)&dct_frame->data[plane][offset];
 
         int dif = dct_expected[plane][gen_offset] - *data;
