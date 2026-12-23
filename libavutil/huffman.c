@@ -57,8 +57,8 @@ Huffman *get_huffman_code(int *_symbols, int *frequencies, size_t len) {
     }
 
     leaf->type = TREE_LEAF;
-    leaf->leaf.index = index;
-    leaf->leaf.value = &frequency;
+    leaf->leaf.index = symbol;
+    leaf->leaf.value = &frequencies[index];
     unmerged_node[unmerged_node_i++] = leaf;
   }
 
@@ -166,7 +166,7 @@ Huffman *get_huffman_code(int *_symbols, int *frequencies, size_t len) {
     }
   }
 
-  uint64_t *codes = malloc(sizeof(uint64_t[leaf_node_count]));
+  uint64_t *codes = calloc(leaf_node_count, sizeof(uint64_t));
 
   for (int symbol_i = 0; symbol_i < leaf_node_count; ++symbol_i) {
     int symbol = symbols[symbol_i];

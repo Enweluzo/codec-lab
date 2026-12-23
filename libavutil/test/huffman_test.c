@@ -19,8 +19,9 @@ void get_huffman_code_test() {
     int *frequency = map_get(&symbol, sizeof(int), freq_map);
     if (frequency == NULL) {
       symbols[len] = symbol;
-      frequencies[len++] = 1;
+      frequencies[len] = 1;
       map_insert(&symbol, &frequencies[len], sizeof(int), freq_map);
+      len++;
     } else {
       (*frequency)++;
     }
@@ -51,5 +52,5 @@ void get_huffman_code_test() {
   if (test_passed)
     printf(CSI_COLOR_GREEN "SUCCESS" CSI_COLOR_RESET ": Get Huffman Code\n");
   else
-    printf(CSI_COLOR_GREEN "FAILED" CSI_COLOR_RESET ": Get Huffman Code\n");
+    printf(CSI_COLOR_RED "FAILED" CSI_COLOR_RESET ": Get Huffman Code\n");
 }

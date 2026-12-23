@@ -5,7 +5,7 @@
 extern void get_huffman_code_test();
 
 // clang-format off
-static const uint8_t huff_data[100] = {
+static const int huff_data[100] = {
       0, 128,   0, 255,   0,  10,   0,   7,   0,  64,
     255,   0,   0, 128,   0,  10,   0,   7,  64,   0,
       0,  10,   0, 128, 255,   0,   7,   0,  64,   0,
