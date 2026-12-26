@@ -38,13 +38,14 @@ static const int rgb2yuv_coeffs[3][5] = {
 };
 
 static inline coeff_row get_coefficients(int color_standard) {
-  return &rgb2yuv_coeffs[color_standard];
+    return &rgb2yuv_coeffs[color_standard];
 }
 
-#define FullRange 'F'  // luma && chroma = 0 - 255
+#define FullRange  'F' // luma && chroma = 0 - 255
 #define LegalRange 'L' // luma = 16 - 235 && chroma = 16 - 240
 
-extern void rgb2yuv(AVFrame *rgb_frame, PixelFormat format, int color_standard,
-                    char range);
+extern void rgb2yuv(
+    AVFrame *rgb_frame, PixelFormat format, int color_standard, char range
+);
 
 #endif

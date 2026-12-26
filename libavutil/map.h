@@ -5,8 +5,8 @@
 #include <stddef.h>
 
 typedef struct {
-  Arena *arena;
-  TreeSlot *root;
+    Arena *arena;
+    TreeSlot *root;
 } Map;
 
 extern Map *create_map(size_t capacity);

@@ -1,0 +1,45 @@
+# Codec-lab C style
+---
+Language: C
+BasedOnStyle: LLVM
+
+IndentWidth: 4
+ContinuationIndentWidth: 4
+UseTab: Never
+ColumnLimit: 90
+MaxEmptyLinesToKeep: 1
+KeepEmptyLinesAtTheStartOfBlocks: false
+SeparateDefinitionBlocks: Always
+
+# Long signatures and calls
+AlignAfterOpenBracket: BlockIndent
+BinPackParameters: false
+BinPackArguments: false
+PenaltyReturnTypeOnItsOwnLine: 10000 # keep "static inline void" with the name
+
+# Nothing squashed onto one line
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+
+# Braces, pointers, switches
+BreakBeforeBraces: Attach
+InsertBraces: true
+PointerAlignment: Right
+IndentCaseLabels: true
+IndentPPDirectives: AfterHash
+
+# Columns that scan cleanly
+AlignConsecutiveMacros: Consecutive
+AlignConsecutiveAssignments: None
+AlignConsecutiveDeclarations: None
+AlignTrailingComments: true
+AlignEscapedNewlines: Left
+BreakBeforeBinaryOperators: NonAssignment
+
+# Includes: sort inside each block, keep your grouping
+SortIncludes: CaseSensitive
+IncludeBlocks: Preserve

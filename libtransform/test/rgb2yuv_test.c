@@ -17,48 +17,49 @@
  */
 
 void rgb2yuv_test() {
-  const unsigned width = 21;
-  const unsigned height = 20;
-  AVFrame frame = {.plane_count = 3,
-                   .display_res = {.width = width, .height = height},
-                   .processing_res = {.width = width, .height = height},
-                   .row_stride = {[0 ... 2] = width},
-                   .format = AV_PIX_FMT_RGB,
-                   .crop_bottom = 0,
-                   .crop_top = 0,
-                   .crop_left = 0,
-                   .crop_right = 0};
+    const unsigned width = 21;
+    const unsigned height = 20;
+    AVFrame frame = {
+        .plane_count = 3,
+        .display_res = {.width = width, .height = height},
+        .processing_res = {.width = width, .height = height},
+        .row_stride = {[0 ... 2] = width},
+        .format = AV_PIX_FMT_RGB,
+        .crop_bottom = 0,
+        .crop_top = 0,
+        .crop_left = 0,
+        .crop_right = 0
+    };
 
-  frame.data[0] = &rgb_frame_data[0][0];
-  frame.data[1] = &rgb_frame_data[1][0];
-  frame.data[2] = &rgb_frame_data[2][0];
-  rgb2yuv(&frame, AV_PIX_FMT_YUV444P, BT601, FullRange);
+    frame.data[0] = &rgb_frame_data[0][0];
+    frame.data[1] = &rgb_frame_data[1][0];
+    frame.data[2] = &rgb_frame_data[2][0];
+    rgb2yuv(&frame, AV_PIX_FMT_YUV444P, BT601, FullRange);
 
-  bool test_passed = true;
+    bool test_passed = true;
 
-  for (int plane = 0; plane < 3; ++plane) {
-    for (int x = 0; x < width; x++) {
-      for (int y = 0; y < height; y++) {
-        int gen_row_offset = width * y;
-        int row_offset = frame.row_stride[plane] * y;
-        int gen_offset = gen_row_offset + x;
-        int offset = row_offset + x;
+    for (int plane = 0; plane < 3; ++plane) {
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                int gen_row_offset = width * y;
+                int row_offset = frame.row_stride[plane] * y;
+                int gen_offset = gen_row_offset + x;
+                int offset = row_offset + x;
 
-        int dif = yuv_frame_data[plane][gen_offset] - frame.data[plane][offset];
-        test_passed = (dif == 0) || (dif == -1) || (dif == 1);
-        if (!test_passed) {
-          goto exit_check;
+                int dif = yuv_frame_data[plane][gen_offset] - frame.data[plane][offset];
+                test_passed = (dif == 0) || (dif == -1) || (dif == 1);
+                if (!test_passed) {
+                    goto exit_check;
+                }
+            }
         }
-      }
     }
-  }
 
 exit_check:
 
-  if (test_passed) {
-    printf(CSI_COLOR_GREEN "SUCCESS" CSI_COLOR_RESET
-                           ": RGB -> YUV conversion\n");
-  } else {
-    printf(CSI_COLOR_RED "FAILED" CSI_COLOR_RESET ": RGB -> YUV conversion\n");
-  }
+    if (test_passed) {
+        printf(CSI_COLOR_GREEN "SUCCESS" CSI_COLOR_RESET ": RGB -> YUV conversion\n");
+    } else {
+        printf(CSI_COLOR_RED "FAILED" CSI_COLOR_RESET ": RGB -> YUV conversion\n");
+    }
 }

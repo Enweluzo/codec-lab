@@ -11,11 +11,11 @@
 #include "libtransform/test/rgb2yuv.h"
 
 void main_test() {
-  bitmap_test();
-  rgb2yuv_test();
-  dct_test();
-  run_length_test();
-  hash_test();
-  map_test();
-  get_huffman_code_test();
+    bitmap_test();
+    rgb2yuv_test();
+    dct_test();
+    run_length_test();
+    hash_test();
+    map_test();
+    get_huffman_code_test();
 }

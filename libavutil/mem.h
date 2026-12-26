@@ -5,9 +5,9 @@
 #include <stdint.h>
 
 typedef struct {
-  uint8_t *buffer;
-  size_t capacity;
-  size_t offset;
+    uint8_t *buffer;
+    size_t capacity;
+    size_t offset;
 } Arena;
 
 extern Arena *create_arena(size_t buf_size);

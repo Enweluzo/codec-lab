@@ -4,13 +4,13 @@
 #include <stdint.h>
 
 typedef struct {
-  int run_count;
-  int16_t value;
+    int run_count;
+    int16_t value;
 } ZeroRlePair;
 
 typedef struct {
-  ZeroRlePair *pair;
-  int length;
+    ZeroRlePair *pair;
+    int length;
 } ZeroRle;
 
 extern ZeroRle *zero_run_encode(const int16_t *start, int len);

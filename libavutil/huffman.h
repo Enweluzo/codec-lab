@@ -5,9 +5,9 @@
 
 // The codes are symbols are in parallel arrays
 typedef struct {
-  uint64_t *codes;
-  int *symbols;
-  int length;
+    uint64_t *codes;
+    int *symbols;
+    int length;
 } Huffman;
 
 extern Huffman *get_huffman_code(int *symbols, int *frequencies, size_t len);
