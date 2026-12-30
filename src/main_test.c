@@ -3,6 +3,7 @@
  * Note : not an actual test for main
  */
 #include "libavcodec/bitmap/_test.h"
+#include "libavcodec/jpeg/baseline/_test.h"
 #include "libavutil/dct/_test.h"
 #include "libavutil/test/hash.h"
 #include "libavutil/test/huffman.h"
@@ -18,4 +19,5 @@ void main_test() {
     hash_test();
     map_test();
     get_huffman_code_test();
+    jpeg_baseline_test();
 }
