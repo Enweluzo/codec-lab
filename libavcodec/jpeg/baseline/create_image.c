@@ -3,6 +3,7 @@
 #include "libavutil/frame.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 void jpeg_baseline_quantize(AVFrame *frame, JpegContext *jpeg_ctx) {
     switch (frame->format) {
@@ -83,6 +84,48 @@ void jpeg_baseline_quantize(AVFrame *frame, JpegContext *jpeg_ctx) {
                       [quant_table] "r"(quant_table)
                     : "rcx", "xmm0", "xmm1", "xmm2", "xmm3", "memory"
                 );
+            }
+        }
+    }
+}
+
+void jpeg_baseline_zigzag(AVFrame *frame) {
+    unsigned height = frame->processing_res.height;
+    unsigned width = frame->processing_res.width;
+    unsigned crop_top = frame->crop_top;
+    unsigned crop_left = frame->crop_left;
+    const unsigned byte_per_component = 2;
+
+    for (int plane_index = 0; plane_index < frame->plane_count; plane_index++) {
+        for (int block_y = crop_top; block_y < height; block_y += 8) {
+            uint64_t block_row_offset = block_y * frame->row_stride[plane_index];
+
+            for (int block_x = crop_left; block_x < width; block_x += 8) {
+                // copy of the original block ordering
+                int16_t block_copy[64];
+                for (int y = 0; y < 8; y++) {
+                    int row_offset = (block_y + y) * frame->row_stride[plane_index];
+                    int16_t *row_data = (void *)&frame->data[plane_index][row_offset];
+
+                    memcpy(&block_copy[y * 8], row_data, sizeof(int16_t) * 8);
+                }
+
+                for (int y = 0; y < 8; y++) {
+                    int row_offset = (block_y + y) * frame->row_stride[plane_index];
+
+                    for (int x = 0; x < 8; x++) {
+                        int byte_offset = row_offset + (block_x + x) * byte_per_component;
+
+                        int linear_index = y * 8 + x;
+
+                        int16_t *dest = (void *)&frame->data[plane_index][byte_offset];
+
+                        int src_linear_index = jpeg_zigzag_order[linear_index];
+                        int16_t src = block_copy[src_linear_index];
+
+                        *dest = src;
+                    }
+                }
             }
         }
     }
